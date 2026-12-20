@@ -18,6 +18,33 @@ function monthBounds(month: string): { start: string; end: string } {
   return { start, end };
 }
 
+// How many entries each head has, all-time. Prefers a Postgres function that
+// returns one small row per head (see performance.sql);
+// falls back to pulling every entry's category_id if it has not been created yet.
+async function loadCategoryUsage(
+  userId: string
+): Promise<{ data: { category_id: string; uses: number }[] | null; error: unknown }> {
+  const rpc = await supabaseAdmin.rpc('expense_category_usage', { p_user_id: userId });
+  if (!rpc.error) {
+    const rows = ((rpc.data ?? []) as { category_id: string; uses: number | string }[]).map((r) => ({
+      category_id: r.category_id,
+      uses: Number(r.uses),
+    }));
+    return { data: rows, error: null };
+  }
+  const fallback = await supabaseAdmin
+    .from('expense_entries')
+    .select('category_id')
+    .eq('user_id', userId)
+    .range(0, 9999);
+  if (fallback.error) return { data: null, error: fallback.error };
+  const counts = new Map<string, number>();
+  for (const r of (fallback.data ?? []) as { category_id: string }[]) {
+    counts.set(r.category_id, (counts.get(r.category_id) ?? 0) + 1);
+  }
+  return { data: [...counts].map(([category_id, uses]) => ({ category_id, uses })), error: null };
+}
+
 export async function GET(req: NextRequest) {
   const userId = await getCurrentUserId();
   if (!userId) {
@@ -61,11 +88,7 @@ export async function GET(req: NextRequest) {
     // often they're used (most-used first) in the dropdowns below — not
     // scoped to the current month, so the ordering stays stable as you
     // browse between months.
-    supabaseAdmin
-      .from('expense_entries')
-      .select('category_id')
-      .eq('user_id', userId)
-      .range(0, 9999),
+    loadCategoryUsage(userId),
   ]);
 
   if (categoriesRes.error) {
@@ -113,8 +136,8 @@ export async function GET(req: NextRequest) {
   // you hunt alphabetically every time. Ties (including zero-use heads)
   // fall back to alphabetical order.
   const usageCounts = new Map<string, number>();
-  for (const row of (usageRes.data ?? []) as { category_id: string }[]) {
-    usageCounts.set(row.category_id, (usageCounts.get(row.category_id) ?? 0) + 1);
+  for (const row of usageRes.data ?? []) {
+    usageCounts.set(row.category_id, row.uses);
   }
   const categories = [...(categoriesRes.data ?? [])].sort((a, b) => {
     const countDiff = (usageCounts.get(b.id) ?? 0) - (usageCounts.get(a.id) ?? 0);
@@ -158,26 +181,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Amount must be greater than zero' }, { status: 400 });
   }
 
-  // Ownership check on the head
-  const { data: category } = await supabaseAdmin
-    .from('expense_categories')
-    .select('id, user_id')
-    .eq('id', categoryId)
-    .maybeSingle();
+  // Ownership checks run together (one round trip instead of two).
+  // Bank account is optional (an entry can stay unlinked, e.g. cash) — but
+  // if one is given, it has to actually belong to this user.
+  const [{ data: category }, accountRes] = await Promise.all([
+    supabaseAdmin.from('expense_categories').select('id, user_id').eq('id', categoryId).maybeSingle(),
+    accountId
+      ? supabaseAdmin.from('bank_accounts').select('id, user_id').eq('id', accountId).maybeSingle()
+      : Promise.resolve(null),
+  ]);
 
   if (!category || category.user_id !== userId) {
     return NextResponse.json({ error: 'Head not found' }, { status: 404 });
   }
 
-  // Bank account is optional (an entry can stay unlinked, e.g. cash) — but
-  // if one is given, it has to actually belong to this user.
   let resolvedAccountId: string | null = null;
   if (accountId) {
-    const { data: account } = await supabaseAdmin
-      .from('bank_accounts')
-      .select('id, user_id')
-      .eq('id', accountId)
-      .maybeSingle();
+    const account = accountRes?.data;
     if (!account || account.user_id !== userId) {
       return NextResponse.json({ error: 'Bank account not found' }, { status: 404 });
     }
