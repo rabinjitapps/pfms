@@ -6,9 +6,8 @@
  */
 'use client';
 
-import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+// xlsx and jsPDF are large, so they are loaded only when an export is clicked
+// instead of being bundled into the Reports page.
 
 export interface ReportColumn<T> {
   key: keyof T;
@@ -25,12 +24,13 @@ function cellValue<T>(row: T, col: ReportColumn<T>): string {
   return v === null || v === undefined ? '' : String(v);
 }
 
-export function exportReportToExcel<T>(
+export async function exportReportToExcel<T>(
   rows: T[],
   columns: ReportColumn<T>[],
   filename: string,
   sheetName = 'Report'
-): void {
+): Promise<void> {
+  const XLSX = await import('xlsx');
   const header = columns.map((c) => c.label);
   const body = rows.map((row) => columns.map((c) => cellValue(row, c)));
   const ws = XLSX.utils.aoa_to_sheet([header, ...body]);
@@ -42,14 +42,16 @@ export function exportReportToExcel<T>(
   triggerDownload(blob, filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`);
 }
 
-export function exportReportToPdf<T>(
+export async function exportReportToPdf<T>(
   rows: T[],
   columns: ReportColumn<T>[],
   filename: string,
   title: string,
   // Rows for which this returns true are drawn in red (e.g. SELL transactions)
   isHighlightRow?: (row: T) => boolean
-): void {
+): Promise<void> {
+  const jsPDF = (await import('jspdf')).default;
+  const autoTable = (await import('jspdf-autotable')).default;
   const doc = new jsPDF({ orientation: columns.length > 5 ? 'landscape' : 'portrait' });
   doc.setFontSize(14);
   doc.text(title, 14, 15);
