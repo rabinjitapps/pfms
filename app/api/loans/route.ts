@@ -23,10 +23,16 @@ export async function GET() {
   const loanIds = loans.map((l) => l.id);
 
   if (loanIds.length > 0) {
-    const { data: payments, error: paymentsError } = await supabaseAdmin
-      .from('loan_payments')
-      .select('loan_id, month, paid_at')
-      .in('loan_id', loanIds);
+    // Independent of each other, so fetch both at once.
+    const [paymentsRes, ledgerRes] = await Promise.all([
+      supabaseAdmin.from('loan_payments').select('loan_id, month, paid_at').in('loan_id', loanIds),
+      supabaseAdmin
+        .from('loan_ledger_entries')
+        .select('*')
+        .in('loan_id', loanIds)
+        .order('entry_date', { ascending: false }),
+    ]);
+    const { data: payments, error: paymentsError } = paymentsRes;
 
     if (paymentsError) {
       console.error('Failed to fetch loan payments:', paymentsError);
@@ -41,11 +47,7 @@ export async function GET() {
       }
     }
 
-    const { data: ledgerEntries, error: ledgerError } = await supabaseAdmin
-      .from('loan_ledger_entries')
-      .select('*')
-      .in('loan_id', loanIds)
-      .order('entry_date', { ascending: false });
+    const { data: ledgerEntries, error: ledgerError } = ledgerRes;
 
     if (ledgerError) {
       console.error('Failed to fetch loan ledger entries:', ledgerError);
