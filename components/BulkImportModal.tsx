@@ -1,5 +1,7 @@
 'use client';
 
+import { BusyLabel } from './Spinner';
+
 import { useRef, useState } from 'react';
 import { BulkImportResult } from '@/types';
 
@@ -127,7 +129,7 @@ export default function BulkImportModal({ onClose, onImported }: Props) {
               disabled={uploading || !fileName}
               onClick={handleUpload}
             >
-              {uploading ? 'Importing…' : 'Import'}
+              {uploading ? <BusyLabel text="Importing…" /> : 'Import'}
             </button>
           )}
         </div>

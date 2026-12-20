@@ -1,5 +1,9 @@
 'use client';
 
+import { LazyRows } from './useLazyList';
+
+import { InlineLoader } from './Spinner';
+
 import { useEffect, useState } from 'react';
 import { ExpenseHeadBreakdown, AnalysisPeriodType, ExpenseDirection } from '@/types';
 
@@ -74,7 +78,7 @@ export default function ExpenseHeadBreakdownModal({
         </div>
 
         {loading ? (
-          <p style={styles.hint}>Loading…</p>
+          <InlineLoader label="Loading…" />
         ) : error ? (
           <p style={styles.error}>{error}</p>
         ) : data && data.entries.length === 0 ? (
@@ -91,7 +95,7 @@ export default function ExpenseHeadBreakdownModal({
             </div>
 
             <div style={styles.entryList}>
-              {data.entries.map((e) => (
+              <LazyRows items={data.entries} render={(e) => (
                 <div key={e.id} style={styles.entryRow}>
                   <div style={styles.entryMain}>
                     <span style={styles.entryDate}>{formatEntryDate(e.date)}</span>
@@ -107,7 +111,7 @@ export default function ExpenseHeadBreakdownModal({
                     ₹{formatINR(Number(e.amount))}
                   </span>
                 </div>
-              ))}
+              )} />
             </div>
           </>
         ) : null}

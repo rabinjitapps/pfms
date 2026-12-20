@@ -1,5 +1,7 @@
 'use client';
 
+import { BusyLabel } from './Spinner';
+
 import { useState, useEffect } from 'react';
 import { Loan, LoanTenureUnit, LoanType } from '@/types';
 import {
@@ -549,7 +551,7 @@ export default function AddLoanModal({ existing, onClose, onSaved }: Props) {
               Cancel
             </button>
             <button type="submit" className={styles.saveBtn} disabled={saving}>
-              {saving ? 'Saving…' : existing ? 'Update Loan' : 'Add Loan'}
+              {saving ? <BusyLabel text="Saving…" /> : existing ? 'Update Loan' : 'Add Loan'}
             </button>
           </div>
         </form>

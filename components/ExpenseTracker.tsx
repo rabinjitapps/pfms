@@ -1,12 +1,17 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+
+import { PageLoader, RefreshBar } from './Spinner';
+import { useLazyList, LazySentinel } from './useLazyList';
+
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { ExpenseSummary, ExpenseEntry } from '@/types';
 import AppShell from './AppShell';
 import MonthSwitcher from './MonthSwitcher';
-import AddExpenseModal from './AddExpenseModal';
-import ManageHeadsModal from './ManageHeadsModal';
-import BulkImportModal from './BulkImportModal';
+const AddExpenseModal = dynamic(() => import('./AddExpenseModal'));
+const ManageHeadsModal = dynamic(() => import('./ManageHeadsModal'));
+const BulkImportModal = dynamic(() => import('./BulkImportModal'));
 import styles from './ExpenseTracker.module.css';
 
 function formatINR(n: number): string {
@@ -57,6 +62,9 @@ export default function ExpenseTracker({ displayName }: { displayName: string })
   const [bankAccounts, setBankAccounts] = useState<{ id: string; name: string }[]>([]);
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [loading, setLoading] = useState(true);
+  // True while re-fetching after a save, delete or month change, so the user
+  // sees that the list on screen is about to be replaced.
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [showHeadsModal, setShowHeadsModal] = useState(false);
@@ -76,6 +84,7 @@ export default function ExpenseTracker({ displayName }: { displayName: string })
 
   const load = useCallback(async (forMonth: string) => {
     setError('');
+    setRefreshing(true);
     try {
       const res = await fetch(`/api/expense-entries?month=${forMonth}`);
       if (!res.ok) {
@@ -88,6 +97,7 @@ export default function ExpenseTracker({ displayName }: { displayName: string })
       setError('Could not reach the server.');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -128,7 +138,15 @@ export default function ExpenseTracker({ displayName }: { displayName: string })
 
   async function handleDeleteEntry(id: string) {
     if (!confirm('Delete this entry? This cannot be undone.')) return;
-    await fetch(`/api/expense-entries/${id}`, { method: 'DELETE' });
+    // Remove the row straight away so the click feels instant; the refetch
+    // below brings the totals up to date (and restores the row if it failed).
+    setSummary((s) => (s ? { ...s, entries: s.entries.filter((e) => e.id !== id) } : s));
+    try {
+      const res = await fetch(`/api/expense-entries/${id}`, { method: 'DELETE' });
+      if (!res.ok) setError('Could not delete the entry.');
+    } catch {
+      setError('Could not reach the server.');
+    }
     refresh();
     loadBankAccounts();
   }
@@ -173,6 +191,24 @@ export default function ExpenseTracker({ displayName }: { displayName: string })
 
   const groups = useMemo(() => groupByDate(filteredEntries), [filteredEntries]);
 
+  // A busy month can hold hundreds of rows. Draw the first 40 and reveal more
+  // as the user scrolls, so the page opens quickly and stays responsive.
+  const lazy = useLazyList(
+    filteredEntries.length,
+    40,
+    `${month}|${filterDate}|${filterIncomeHead}|${filterExpenseHead}`
+  );
+  const visibleGroups = useMemo(() => {
+    const out: typeof groups = [];
+    let used = 0;
+    for (const g of groups) {
+      if (used >= lazy.visible) break;
+      out.push(g);
+      used += g.entries.length;
+    }
+    return out;
+  }, [groups, lazy.visible]);
+
   const incomeHeads = useMemo(
     () => (summary?.categories ?? []).filter((c) => c.kind === 'INCOME'),
     [summary]
@@ -215,7 +251,7 @@ export default function ExpenseTracker({ displayName }: { displayName: string })
     return (
       <AppShell active="expenses" displayName={displayName}>
         <div className={styles.page}>
-          <p className={styles.loadingText}>Loading your cashbook…</p>
+          <PageLoader label="Loading your cashbook…" />
         </div>
       </AppShell>
     );
@@ -234,6 +270,7 @@ export default function ExpenseTracker({ displayName }: { displayName: string })
 
         <main className={styles.main}>
           {error && <p className={styles.errorBanner}>{error}</p>}
+          {refreshing && <RefreshBar label="Updating your cashbook…" />}
 
           {summary && (
             <MonthSwitcher
@@ -381,7 +418,7 @@ export default function ExpenseTracker({ displayName }: { displayName: string })
         ) : (
           <div className={styles.entriesScroll}>
             <div className={styles.entriesList}>
-              {groups.map((group) => {
+              {visibleGroups.map((group) => {
                 const dayInflow = group.entries
                   .filter((e) => e.direction === 'INFLOW')
                   .reduce((sum, e) => sum + Number(e.amount), 0);
@@ -468,6 +505,7 @@ export default function ExpenseTracker({ displayName }: { displayName: string })
                   </div>
                 );
               })}
+              <LazySentinel hasMore={lazy.hasMore} onVisible={lazy.loadMore} />
             </div>
           </div>
         )}

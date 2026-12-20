@@ -1,5 +1,7 @@
 'use client';
 
+import { BusyLabel } from './Spinner';
+
 import { useState, useEffect, useRef } from 'react';
 import { StockHoldingSummary } from '@/types';
 
@@ -335,7 +337,7 @@ export default function StockTransactionModal({ holding, onClose, onSaved }: Pro
             <div style={styles.actions}>
               <button style={styles.cancelBtn} onClick={onClose}>Close</button>
               <button style={styles.submitBtn} disabled={saving} onClick={handleAddTransaction}>
-                {saving ? 'Saving…' : `Record ${type === 'BUY' ? 'buy' : 'sell'}`}
+                {saving ? <BusyLabel text="Saving…" /> : `Record ${type === 'BUY' ? 'buy' : 'sell'}`}
               </button>
             </div>
           </div>
@@ -374,7 +376,7 @@ export default function StockTransactionModal({ holding, onClose, onSaved }: Pro
             <div style={styles.actions}>
               <button style={styles.cancelBtn} onClick={onClose}>Close</button>
               <button style={styles.submitBtn} disabled={saving} onClick={handleUpdatePrice}>
-                {saving ? 'Saving…' : 'Update price'}
+                {saving ? <BusyLabel text="Saving…" /> : 'Update price'}
               </button>
             </div>
           </div>

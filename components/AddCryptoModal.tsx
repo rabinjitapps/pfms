@@ -1,5 +1,7 @@
 'use client';
 
+import { BusyLabel } from './Spinner';
+
 import { useState, useEffect, useRef } from 'react';
 
 interface CryptoSearchResult {
@@ -178,7 +180,7 @@ export default function AddCryptoModal({ onClose, onAdded }: Props) {
                 disabled={!selected || saving}
                 onClick={handleAddSelected}
               >
-                {saving ? 'Adding…' : 'Add crypto'}
+                {saving ? <BusyLabel text="Adding…" /> : 'Add crypto'}
               </button>
             </div>
           </div>
@@ -229,7 +231,7 @@ export default function AddCryptoModal({ onClose, onAdded }: Props) {
                 disabled={!manualSymbol.trim() || !manualName.trim() || saving}
                 onClick={handleAddManual}
               >
-                {saving ? 'Adding…' : 'Add crypto'}
+                {saving ? <BusyLabel text="Adding…" /> : 'Add crypto'}
               </button>
             </div>
           </div>

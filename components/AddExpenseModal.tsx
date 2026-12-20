@@ -1,5 +1,7 @@
 'use client';
 
+import { BusyLabel } from './Spinner';
+
 import { useState, useMemo } from 'react';
 import { ExpenseCategory, ExpenseDirection, ExpenseEntry } from '@/types';
 import { evaluateAmountExpr, hasOperator } from '@/lib/amountExpr';
@@ -296,7 +298,7 @@ export default function AddExpenseModal({
             onClick={handleSubmit}
           >
             {saving
-              ? 'Saving…'
+              ? <BusyLabel text="Saving…" />
               : isEditing
               ? 'Save changes'
               : `Record ${direction === 'INFLOW' ? 'income' : 'expense'}`}

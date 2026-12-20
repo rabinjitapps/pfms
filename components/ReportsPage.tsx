@@ -1,5 +1,7 @@
 'use client';
 
+import { PageLoader, BusyLabel } from './Spinner';
+
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   PortfolioSummary,
@@ -402,27 +404,40 @@ export default function ReportsPage({ displayName }: { displayName: string }) {
     return new Date().toISOString().slice(0, 10);
   }
 
-  function handleExport(format: 'excel' | 'pdf') {
+  const [exporting, setExporting] = useState<'excel' | 'pdf' | null>(null);
+
+  async function handleExport(format: 'excel' | 'pdf') {
+    setExporting(format);
+    try {
+      await runExport(format);
+    } catch {
+      setError('Could not create the export file.');
+    } finally {
+      setExporting(null);
+    }
+  }
+
+  async function runExport(format: 'excel' | 'pdf') {
     if (tab === 'funds') {
       const filename = `mutual-fund-transactions-${periodLabel()}`;
-      if (format === 'excel') exportReportToExcel(fundRows, fundColumns, filename, 'Fund Transactions');
-      else exportReportToPdf(fundRows, fundColumns, filename, 'Mutual Fund Transaction Report', (r) => r.type === 'SELL');
+      if (format === 'excel') await exportReportToExcel(fundRows, fundColumns, filename, 'Fund Transactions');
+      else await exportReportToPdf(fundRows, fundColumns, filename, 'Mutual Fund Transaction Report', (r) => r.type === 'SELL');
     } else if (tab === 'stocks') {
       const filename = `stock-transactions-${periodLabel()}`;
-      if (format === 'excel') exportReportToExcel(stockRows, stockColumns, filename, 'Stock Transactions');
-      else exportReportToPdf(stockRows, stockColumns, filename, 'Stock Transaction Report');
+      if (format === 'excel') await exportReportToExcel(stockRows, stockColumns, filename, 'Stock Transactions');
+      else await exportReportToPdf(stockRows, stockColumns, filename, 'Stock Transaction Report');
     } else if (tab === 'crypto') {
       const filename = `crypto-transactions-${periodLabel()}`;
-      if (format === 'excel') exportReportToExcel(cryptoRows, cryptoColumns, filename, 'Crypto Transactions');
-      else exportReportToPdf(cryptoRows, cryptoColumns, filename, 'Crypto Transaction Report');
+      if (format === 'excel') await exportReportToExcel(cryptoRows, cryptoColumns, filename, 'Crypto Transactions');
+      else await exportReportToPdf(cryptoRows, cryptoColumns, filename, 'Crypto Transaction Report');
     } else {
       const filename = `expense-report-${periodMode}-${periodLabel()}`;
       if (groupBy === 'transactions') {
-        if (format === 'excel') exportReportToExcel(expenseTxRows, expenseTxColumns, filename, 'Transactions');
-        else exportReportToPdf(expenseTxRows, expenseTxColumns, filename, 'Expense Transaction Report');
+        if (format === 'excel') await exportReportToExcel(expenseTxRows, expenseTxColumns, filename, 'Transactions');
+        else await exportReportToPdf(expenseTxRows, expenseTxColumns, filename, 'Expense Transaction Report');
       } else {
-        if (format === 'excel') exportReportToExcel(expenseHeadRows, expenseHeadColumns, filename, 'Head-wise');
-        else exportReportToPdf(expenseHeadRows, expenseHeadColumns, filename, 'Head-wise Expense Report');
+        if (format === 'excel') await exportReportToExcel(expenseHeadRows, expenseHeadColumns, filename, 'Head-wise');
+        else await exportReportToPdf(expenseHeadRows, expenseHeadColumns, filename, 'Head-wise Expense Report');
       }
     }
   }
@@ -434,7 +449,7 @@ export default function ReportsPage({ displayName }: { displayName: string }) {
     return (
       <AppShell active="reports" displayName={displayName}>
         <div className={styles.page}>
-          <p className={styles.loadingText}>Loading your reports…</p>
+          <PageLoader label="Loading your reports…" />
         </div>
       </AppShell>
     );
@@ -649,11 +664,11 @@ export default function ReportsPage({ displayName }: { displayName: string }) {
               </>
             )}
             <div className={styles.exportBtns}>
-              <button className={styles.exportBtn} onClick={() => handleExport('excel')} disabled={rowCount === 0}>
-                ⬇ Excel
+              <button className={styles.exportBtn} onClick={() => handleExport('excel')} disabled={rowCount === 0 || exporting !== null}>
+                {exporting === 'excel' ? <BusyLabel text="Preparing…" /> : '⬇ Excel'}
               </button>
-              <button className={styles.exportBtn} onClick={() => handleExport('pdf')} disabled={rowCount === 0}>
-                ⬇ PDF
+              <button className={styles.exportBtn} onClick={() => handleExport('pdf')} disabled={rowCount === 0 || exporting !== null}>
+                {exporting === 'pdf' ? <BusyLabel text="Preparing…" /> : '⬇ PDF'}
               </button>
             </div>
           </div>

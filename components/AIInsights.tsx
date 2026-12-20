@@ -1,5 +1,7 @@
 'use client';
 
+import { BusyLabel, PageLoader } from './Spinner';
+
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   PortfolioSummary,
@@ -257,7 +259,7 @@ export default function AIInsights({ displayName }: { displayName: string }) {
     return (
       <AppShell active="ai-insights" displayName={displayName}>
         <div className={styles.page}>
-          <p className={styles.loadingText}>Gathering your data…</p>
+          <PageLoader label="Gathering your data…" />
         </div>
       </AppShell>
     );
@@ -291,7 +293,7 @@ export default function AIInsights({ displayName }: { displayName: string }) {
                   onClick={generateInsights}
                   disabled={insightsLoading}
                 >
-                  {insightsLoading ? 'Generating…' : insights ? 'Regenerate insights' : 'Generate insights'}
+                  {insightsLoading ? <BusyLabel text="Generating…" /> : insights ? 'Regenerate insights' : 'Generate insights'}
                 </button>
                 {insights && (
                   <span className={styles.generatedAt}>Generated {formatGeneratedAt(insights.generatedAt)}</span>

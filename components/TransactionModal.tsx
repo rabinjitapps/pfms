@@ -1,5 +1,9 @@
 'use client';
 
+import { LazyRows } from './useLazyList';
+
+import { BusyLabel } from './Spinner';
+
 import { useState, useEffect, useRef } from 'react';
 import { HoldingSummary } from '@/types';
 
@@ -401,7 +405,7 @@ export default function TransactionModal({ holding, onClose, onSaved }: Props) {
             <div style={styles.actions}>
               <button style={styles.cancelBtn} onClick={onClose}>Close</button>
               <button style={styles.submitBtn} disabled={saving} onClick={handleAddTransaction}>
-                {saving ? 'Saving…' : `Record ${type === 'BUY' ? 'buy' : 'sell'}`}
+                {saving ? <BusyLabel text="Saving…" /> : `Record ${type === 'BUY' ? 'buy' : 'sell'}`}
               </button>
             </div>
           </div>
@@ -440,7 +444,7 @@ export default function TransactionModal({ holding, onClose, onSaved }: Props) {
             <div style={styles.actions}>
               <button style={styles.cancelBtn} onClick={onClose}>Close</button>
               <button style={styles.submitBtn} disabled={saving} onClick={handleUpdateNav}>
-                {saving ? 'Saving…' : 'Update NAV'}
+                {saving ? <BusyLabel text="Saving…" /> : 'Update NAV'}
               </button>
             </div>
           </div>
@@ -461,7 +465,7 @@ export default function TransactionModal({ holding, onClose, onSaved }: Props) {
               <p style={styles.hint}>No transactions recorded yet.</p>
             ) : (
               <div style={styles.historyList}>
-                {sortedTxns.map((t) => {
+                <LazyRows items={sortedTxns} render={(t) => {
                   const deletable = canDelete(t.id);
                   const latestNav = holding.fund.latest_nav;
                   // Current value of this specific lump (what it would be
@@ -513,7 +517,7 @@ export default function TransactionModal({ holding, onClose, onSaved }: Props) {
                       </button>
                     </div>
                   );
-                })}
+                }} />
               </div>
             )}
             <div style={styles.actions}>
@@ -585,7 +589,7 @@ export default function TransactionModal({ holding, onClose, onSaved }: Props) {
                   disabled={bulkUploading || !bulkFileName}
                   onClick={handleBulkUpload}
                 >
-                  {bulkUploading ? 'Importing…' : 'Import'}
+                  {bulkUploading ? <BusyLabel text="Importing…" /> : 'Import'}
                 </button>
               )}
             </div>

@@ -1,5 +1,7 @@
 'use client';
 
+import { BusyLabel, PageLoader } from './Spinner';
+
 import { useState, useCallback, useEffect } from 'react';
 import styles from './AIAnalysisPanel.module.css';
 
@@ -96,7 +98,7 @@ export default function AIAnalysisPanel({ area, buildPayload, resetKey }: Props)
     <section className={styles.panel}>
       <div className={styles.toolbar}>
         <button className={styles.analyzeBtn} onClick={runAnalysis} disabled={loading}>
-          {loading ? 'Analyzing\u2026' : result ? 'Re-analyze' : 'Analyze with AI'}
+          {loading ? <BusyLabel text={'Analyzing\u2026'} /> : result ? 'Re-analyze' : 'Analyze with AI'}
         </button>
         {result && (
           <span className={styles.generatedAt}>Generated {formatGeneratedAt(result.generatedAt)}</span>
@@ -105,7 +107,7 @@ export default function AIAnalysisPanel({ area, buildPayload, resetKey }: Props)
 
       {error && <p className={styles.errorBanner}>{error}</p>}
 
-      {loading && !result && <p className={styles.loadingText}>Reading through this data\u2026</p>}
+      {loading && !result && <PageLoader label={'Reading through this data\u2026'} />}
 
       {result && (
         <>

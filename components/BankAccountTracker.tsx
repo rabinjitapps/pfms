@@ -1,9 +1,13 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+
+import { BusyLabel, PageLoader } from './Spinner';
+
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import AppShell from './AppShell';
-import AddBankAccountModal from './AddBankAccountModal';
-import BankTransactionModal from './BankTransactionModal';
+const AddBankAccountModal = dynamic(() => import('./AddBankAccountModal'));
+const BankTransactionModal = dynamic(() => import('./BankTransactionModal'));
 import styles from './BankAccountTracker.module.css';
 import modalStyles from './BankModals.module.css';
 import { BankAccount, BankAccountSummary, BankLedgerEntry, BankPortfolioSummary } from '@/types';
@@ -137,7 +141,7 @@ function EditTransactionModal({
               Cancel
             </button>
             <button type="submit" className={modalStyles.saveBtn} disabled={saving}>
-              {saving ? 'Saving…' : 'Save Changes'}
+              {saving ? <BusyLabel text="Saving…" /> : 'Save Changes'}
             </button>
           </div>
         </form>
@@ -502,7 +506,7 @@ export default function BankAccountTracker({ displayName }: Props) {
           {error && <div className={styles.errorBanner}>{error}</div>}
 
           {loading ? (
-            <p className={styles.loadingText}>Loading…</p>
+            <PageLoader label="Loading…" />
           ) : (
             <>
               {portfolio.accounts.length > 0 && (

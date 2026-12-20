@@ -1,9 +1,15 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+
+import { LazyRows } from './useLazyList';
+
+import { BusyLabel, PageLoader } from './Spinner';
+
 import { useState, useEffect, useCallback } from 'react';
 import AppShell from './AppShell';
-import AddCreditCardModal from './AddCreditCardModal';
-import CreditCardTransactionModal from './CreditCardTransactionModal';
+const AddCreditCardModal = dynamic(() => import('./AddCreditCardModal'));
+const CreditCardTransactionModal = dynamic(() => import('./CreditCardTransactionModal'));
 import styles from './CreditCardTracker.module.css';
 import modalStyles from './BankModals.module.css';
 import {
@@ -148,7 +154,7 @@ function EditCardTransactionModal({
               Cancel
             </button>
             <button type="submit" className={modalStyles.saveBtn} disabled={saving}>
-              {saving ? 'Saving…' : 'Save Changes'}
+              {saving ? <BusyLabel text="Saving…" /> : 'Save Changes'}
             </button>
           </div>
         </form>
@@ -300,7 +306,7 @@ function CardCard({
           {recentFirst.length === 0 ? (
             <p className={styles.emptyLedger}>No transactions yet.</p>
           ) : (
-            recentFirst.map((t) => (
+            <LazyRows items={recentFirst} render={(t) => (
               <div key={t.id} className={styles.ledgerRow}>
                 <div className={styles.ledgerMain}>
                   <span className={styles.ledgerDate}>{fmtDate(t.date)}</span>
@@ -356,7 +362,7 @@ function CardCard({
                   </div>
                 </div>
               </div>
-            ))
+            )} />
           )}
         </div>
       )}
@@ -473,7 +479,7 @@ export default function CreditCardTracker({ displayName }: Props) {
           {error && <div className={styles.errorBanner}>{error}</div>}
 
           {loading ? (
-            <p className={styles.loadingText}>Loading…</p>
+            <PageLoader label="Loading…" />
           ) : (
             <>
               {portfolio.cards.length > 0 && (

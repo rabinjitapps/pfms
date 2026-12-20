@@ -1,5 +1,7 @@
 'use client';
 
+import { BusyLabel } from './Spinner';
+
 import { useState } from 'react';
 import { ExpenseCategory, ExpenseCategoryKind } from '@/types';
 
@@ -89,7 +91,7 @@ export default function ManageHeadsModal({ incomeHeads, expenseHeads, onClose, o
             }}
           />
           <button style={styles.addBtn} onClick={handleAdd} disabled={saving}>
-            {saving ? 'Adding…' : 'Add'}
+            {saving ? <BusyLabel text="Adding…" /> : 'Add'}
           </button>
         </div>
 

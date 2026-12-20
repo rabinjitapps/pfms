@@ -1,10 +1,14 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+
+import { PageLoader } from './Spinner';
+
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { ExpenseAnalysis as ExpenseAnalysisData, AnalysisPeriodType, ExpenseDirection, ExpenseHeadTotal } from '@/types';
 import AppShell from './AppShell';
 import HeadBarChart from './HeadBarChart';
-import ExpenseHeadBreakdownModal from './ExpenseHeadBreakdownModal';
+const ExpenseHeadBreakdownModal = dynamic(() => import('./ExpenseHeadBreakdownModal'));
 import AIAnalysisPanel from './AIAnalysisPanel';
 import styles from './ExpenseAnalysis.module.css';
 
@@ -180,7 +184,7 @@ export default function ExpenseAnalysis({ displayName }: { displayName: string }
           </div>
 
           {loading ? (
-            <p className={styles.loadingText}>Loading analysis…</p>
+            <PageLoader label="Loading analysis…" />
           ) : data && data.totals.length === 0 ? (
             <div className={styles.emptyState}>
               <p className={styles.emptyTitle}>

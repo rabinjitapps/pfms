@@ -1,11 +1,15 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+
+import { PageLoader } from './Spinner';
+
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { PortfolioSummary, HoldingSummary } from '@/types';
 import { xirr, CashFlow } from '@/lib/xirr';
-import AddHoldingModal from './AddHoldingModal';
-import BulkImportTransactionsModal from './BulkImportTransactionsModal';
-import TransactionModal from './TransactionModal';
+const AddHoldingModal = dynamic(() => import('./AddHoldingModal'));
+const BulkImportTransactionsModal = dynamic(() => import('./BulkImportTransactionsModal'));
+const TransactionModal = dynamic(() => import('./TransactionModal'));
 import AppShell from './AppShell';
 import styles from './Dashboard.module.css';
 
@@ -174,7 +178,7 @@ export default function Dashboard({ displayName }: { displayName: string }) {
     return (
       <AppShell active="funds" displayName={displayName}>
         <div className={styles.page}>
-          <p className={styles.loadingText}>Loading your funds…</p>
+          <PageLoader label="Loading your funds…" />
         </div>
       </AppShell>
     );

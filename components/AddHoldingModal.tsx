@@ -1,5 +1,7 @@
 'use client';
 
+import { BusyLabel } from './Spinner';
+
 import { useState, useEffect, useRef } from 'react';
 
 interface AmfiResult {
@@ -170,7 +172,7 @@ export default function AddHoldingModal({ onClose, onAdded }: Props) {
                 disabled={!selected || saving}
                 onClick={handleAddSelected}
               >
-                {saving ? 'Adding…' : 'Add fund'}
+                {saving ? <BusyLabel text="Adding…" /> : 'Add fund'}
               </button>
             </div>
           </div>
@@ -205,7 +207,7 @@ export default function AddHoldingModal({ onClose, onAdded }: Props) {
                 disabled={!manualName.trim() || saving}
                 onClick={handleAddManual}
               >
-                {saving ? 'Adding…' : 'Add fund'}
+                {saving ? <BusyLabel text="Adding…" /> : 'Add fund'}
               </button>
             </div>
           </div>

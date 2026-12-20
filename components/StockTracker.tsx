@@ -1,10 +1,14 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+
+import { PageLoader } from './Spinner';
+
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { StockPortfolioSummary, StockHoldingSummary } from '@/types';
 import { xirr, CashFlow } from '@/lib/xirr';
-import AddStockModal from './AddStockModal';
-import StockTransactionModal from './StockTransactionModal';
+const AddStockModal = dynamic(() => import('./AddStockModal'));
+const StockTransactionModal = dynamic(() => import('./StockTransactionModal'));
 import AppShell from './AppShell';
 import AIAnalysisPanel from './AIAnalysisPanel';
 import styles from './StockTracker.module.css';
@@ -182,7 +186,7 @@ export default function StockTracker({ displayName }: { displayName: string }) {
     return (
       <AppShell active="stocks" displayName={displayName}>
         <div className={styles.page}>
-          <p className={styles.loadingText}>Loading your stocks…</p>
+          <PageLoader label="Loading your stocks…" />
         </div>
       </AppShell>
     );

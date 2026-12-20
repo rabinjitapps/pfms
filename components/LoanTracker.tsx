@@ -1,8 +1,14 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+
+import { LazyRows } from './useLazyList';
+
+import { BusyLabel, PageLoader } from './Spinner';
+
 import { useState, useEffect, useCallback } from 'react';
 import AppShell from './AppShell';
-import AddLoanModal from './AddLoanModal';
+const AddLoanModal = dynamic(() => import('./AddLoanModal'));
 import styles from './LoanTracker.module.css';
 import { Loan, LoanSummary } from '@/types';
 import { buildPortfolioSummary } from '@/lib/loanSchedule';
@@ -298,7 +304,7 @@ function OpenLoanSection({
               />
             </div>
             <button className={styles.recordPaymentBtn} onClick={handleRecord} disabled={saving}>
-              {saving ? 'Recording…' : 'Record Payment'}
+              {saving ? <BusyLabel text="Recording…" /> : 'Record Payment'}
             </button>
           </div>
           {formError && <div className={styles.errorBanner}>{formError}</div>}
@@ -318,7 +324,7 @@ function OpenLoanSection({
           {ledger.length === 0 ? (
             <div className={styles.ledgerEmpty}>No payments recorded yet.</div>
           ) : (
-            ledger.map((entry) => (
+            <LazyRows items={ledger} render={(entry) => (
               <div key={entry.id} className={styles.ledgerRow}>
                 <div className={styles.ledgerRowMain}>
                   <span className={styles.ledgerRowDate}>
@@ -348,7 +354,7 @@ function OpenLoanSection({
                   </button>
                 </div>
               </div>
-            ))
+            )} />
           )}
         </div>
       )}
@@ -849,7 +855,7 @@ export default function LoanTracker({ displayName }: Props) {
 
           {/* Loan cards */}
           {loading ? (
-            <p className={styles.loadingText}>Loading loans…</p>
+            <PageLoader label="Loading loans…" />
           ) : loans.length === 0 ? (
             <div className={styles.emptyState}>
               <p className={styles.emptyTitle}>No loans added yet</p>

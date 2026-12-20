@@ -1,5 +1,7 @@
 'use client';
 
+import { BusyLabel } from './Spinner';
+
 import { useState } from 'react';
 import { BankAccountSummary } from '@/types';
 import styles from './BankModals.module.css';
@@ -257,7 +259,7 @@ export default function BankTransactionModal({ accounts, defaultAccountId, onClo
               Cancel
             </button>
             <button type="submit" className={styles.saveBtn} disabled={saving}>
-              {saving ? 'Saving…' : 'Add Transaction'}
+              {saving ? <BusyLabel text="Saving…" /> : 'Add Transaction'}
             </button>
           </div>
         </form>

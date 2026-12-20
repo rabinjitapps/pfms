@@ -1,5 +1,7 @@
 'use client';
 
+import { PageLoader } from './Spinner';
+
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { PortfolioSummary, StockPortfolioSummary, CryptoPortfolioSummary, ExpenseSummary, ExpenseAnalysis, Loan } from '@/types';
@@ -161,7 +163,7 @@ export default function Overview({ displayName }: { displayName: string }) {
     return (
       <AppShell active="overview" displayName={displayName}>
         <div className={styles.page}>
-          <p className={styles.loadingText}>Loading your overview…</p>
+          <PageLoader label="Loading your overview…" />
         </div>
       </AppShell>
     );

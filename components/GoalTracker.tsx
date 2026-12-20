@@ -1,9 +1,13 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+
+import { PageLoader } from './Spinner';
+
 import { useState, useEffect, useCallback } from 'react';
 import AppShell from './AppShell';
-import AddGoalModal from './AddGoalModal';
-import GoalContributionModal from './GoalContributionModal';
+const AddGoalModal = dynamic(() => import('./AddGoalModal'));
+const GoalContributionModal = dynamic(() => import('./GoalContributionModal'));
 import styles from './GoalTracker.module.css';
 import { monthLabel } from '@/lib/goals';
 import {
@@ -389,7 +393,7 @@ export default function GoalTracker({ displayName }: Props) {
           {error && <div className={styles.errorBanner}>{error}</div>}
 
           {loading ? (
-            <p className={styles.loadingText}>Loading…</p>
+            <PageLoader label="Loading…" />
           ) : (
             <>
               {portfolio.goals.length > 0 && (

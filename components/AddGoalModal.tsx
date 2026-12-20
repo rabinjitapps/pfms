@@ -1,5 +1,7 @@
 'use client';
 
+import { BusyLabel } from './Spinner';
+
 import { useState, useEffect } from 'react';
 import { Goal } from '@/types';
 import styles from './GoalModals.module.css';
@@ -179,7 +181,7 @@ export default function AddGoalModal({ existing, onClose, onSaved }: Props) {
               Cancel
             </button>
             <button type="submit" className={styles.saveBtn} disabled={saving}>
-              {saving ? 'Saving…' : existing ? 'Update Goal' : 'Add Goal'}
+              {saving ? <BusyLabel text="Saving…" /> : existing ? 'Update Goal' : 'Add Goal'}
             </button>
           </div>
         </form>

@@ -1,5 +1,7 @@
 'use client';
 
+import { PageLoader } from './Spinner';
+
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { PortfolioSummary, FundGrowthData, FundGrowthPeriodType } from '@/types';
 import AppShell from './AppShell';
@@ -131,7 +133,7 @@ export default function MutualFundAnalysis({ displayName }: { displayName: strin
     return (
       <AppShell active="fund-analysis" displayName={displayName}>
         <div className={styles.page}>
-          <p className={styles.loadingText}>Loading your funds…</p>
+          <PageLoader label="Loading your funds…" />
         </div>
       </AppShell>
     );
@@ -249,7 +251,7 @@ export default function MutualFundAnalysis({ displayName }: { displayName: strin
 
               <div className={styles.chartCard}>
                 {loadingGrowth ? (
-                  <p className={styles.loadingText}>Loading chart…</p>
+                  <PageLoader label="Loading chart…" />
                 ) : growth && growth.points.length === 0 ? (
                   <p className={styles.loadingText}>
                     No transactions yet for {periodType === 'year' ? 'any year' : year}.

@@ -1,10 +1,14 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+
+import { PageLoader } from './Spinner';
+
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { CryptoPortfolioSummary, CryptoHoldingSummary } from '@/types';
 import { xirr, CashFlow } from '@/lib/xirr';
-import AddCryptoModal from './AddCryptoModal';
-import CryptoTransactionModal from './CryptoTransactionModal';
+const AddCryptoModal = dynamic(() => import('./AddCryptoModal'));
+const CryptoTransactionModal = dynamic(() => import('./CryptoTransactionModal'));
 import AppShell from './AppShell';
 import styles from './CryptoTracker.module.css';
 
@@ -162,7 +166,7 @@ export default function CryptoTracker({ displayName }: { displayName: string }) 
     return (
       <AppShell active="crypto" displayName={displayName}>
         <div className={styles.page}>
-          <p className={styles.loadingText}>Loading your crypto…</p>
+          <PageLoader label="Loading your crypto…" />
         </div>
       </AppShell>
     );
