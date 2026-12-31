@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { getCurrentUserId } from '@/lib/session';
+import { fetchAll } from '@/lib/fetchAll';
 import { buildCreditCardPortfolioSummary } from '@/lib/creditCards';
 import { CreditCardTransaction } from '@/types';
 
@@ -17,11 +18,9 @@ export async function GET() {
     // All transactions across every card, fetched in one go — the explicit
     // range overrides Supabase's default 1000-row select() cap, same
     // reasoning as the bank-accounts and expense-entries routes.
-    supabaseAdmin
-      .from('credit_card_transactions')
-      .select('*')
-      .eq('user_id', userId)
-      .range(0, 9999),
+    fetchAll<Record<string, unknown>>((from, to) =>
+      supabaseAdmin.from('credit_card_transactions').select('*').eq('user_id', userId).order('id').range(from, to)
+    ),
   ]);
 
   if (cardsRes.error) {
@@ -34,7 +33,7 @@ export async function GET() {
   }
 
   const cards = cardsRes.data ?? [];
-  const transactions = (transactionsRes.data ?? []) as CreditCardTransaction[];
+  const transactions = (transactionsRes.data ?? []) as unknown as CreditCardTransaction[];
 
   // Attach the paying bank account's name to each payment row, for display
   // ("Paid from HDFC Savings") — looked up once here rather than re-fetched
