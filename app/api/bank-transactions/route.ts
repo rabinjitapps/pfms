@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
 
     if (error || !rows || rows.length !== 2) {
       console.error('Failed to create transfer:', error);
-      return NextResponse.json({ error: 'Failed to save transfer' }, { status: 500 });
+      return NextResponse.json({ error: `Failed to save transfer: ${error?.message ?? 'no rows returned'}` }, { status: 500 });
     }
 
     return NextResponse.json({ transactions: rows });
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
 
   if (error || !transaction) {
     console.error('Failed to create bank transaction:', error);
-    return NextResponse.json({ error: 'Failed to save transaction' }, { status: 500 });
+    return NextResponse.json({ error: `Failed to save transaction: ${error?.message ?? 'no row returned'}` }, { status: 500 });
   }
 
   return NextResponse.json({ transaction });
