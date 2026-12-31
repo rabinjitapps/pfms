@@ -109,6 +109,7 @@ export async function PATCH(
       .eq('id', mirrorRow.id);
     if (mirrorError) {
       console.error('Failed to update mirrored bank transaction:', mirrorError);
+      return NextResponse.json({ error: `Bank ledger not updated: ${mirrorError.message}` }, { status: 500 });
     }
   } else if (resolvedAccountId && !mirrorRow) {
     // Account was just added to a previously-unlinked entry — create the
@@ -126,6 +127,7 @@ export async function PATCH(
     });
     if (mirrorError) {
       console.error('Failed to create mirrored bank transaction:', mirrorError);
+      return NextResponse.json({ error: `Bank ledger not updated: ${mirrorError.message}` }, { status: 500 });
     }
   } else if (!resolvedAccountId && mirrorRow) {
     // Account was removed from this entry — drop the mirror row so it
@@ -136,6 +138,7 @@ export async function PATCH(
       .eq('id', mirrorRow.id);
     if (mirrorError) {
       console.error('Failed to remove mirrored bank transaction:', mirrorError);
+      return NextResponse.json({ error: `Bank ledger not updated: ${mirrorError.message}` }, { status: 500 });
     }
   }
 
