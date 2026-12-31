@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { getCurrentUserId } from '@/lib/session';
+import { fetchAll } from '@/lib/fetchAll';
 import { buildGoalPortfolioSummary } from '@/lib/goals';
 import { GoalContribution, GoalStatus } from '@/types';
 
@@ -18,11 +19,9 @@ export async function GET() {
     // All contributions across every goal, fetched in one go — the explicit
     // range overrides Supabase's default 1000-row select() cap, same
     // reasoning as the bank-accounts and loans routes.
-    supabaseAdmin
-      .from('goal_contributions')
-      .select('*')
-      .eq('user_id', userId)
-      .range(0, 9999),
+    fetchAll<Record<string, unknown>>((from, to) =>
+      supabaseAdmin.from('goal_contributions').select('*').eq('user_id', userId).order('id').range(from, to)
+    ),
   ]);
 
   if (goalsRes.error) {
@@ -35,7 +34,7 @@ export async function GET() {
   }
 
   const goals = goalsRes.data ?? [];
-  const contributions = (contributionsRes.data ?? []) as GoalContribution[];
+  const contributions = (contributionsRes.data ?? []) as unknown as GoalContribution[];
 
   const contributionsByGoal: Record<string, GoalContribution[]> = {};
   for (const c of contributions) {
