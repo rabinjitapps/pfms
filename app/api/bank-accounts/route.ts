@@ -1,12 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { getCurrentUserId } from '@/lib/session';
+import { fetchAll } from '@/lib/fetchAll';
 import { buildBankPortfolioSummary } from '@/lib/bankAccounts';
 import { BankTransaction } from '@/types';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const userId = await getCurrentUserId();
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  // Dropdowns only need names, so skip loading every ledger row.
+  if (req.nextUrl.searchParams.get('names') === '1') {
+    const { data, error } = await supabaseAdmin
+      .from('bank_accounts')
+      .select('id, name')
+      .eq('user_id', userId)
+      .order('name');
+    if (error) return NextResponse.json({ error: 'Failed to fetch bank accounts' }, { status: 500 });
+    return NextResponse.json({ accounts: data ?? [] });
+  }
 
   const [accountsRes, transactionsRes] = await Promise.all([
     supabaseAdmin
@@ -17,11 +29,9 @@ export async function GET() {
     // All transactions across every account, fetched in one go — the
     // explicit range overrides Supabase's default 1000-row select() cap,
     // same reasoning as the expense-entries and loan routes.
-    supabaseAdmin
-      .from('bank_transactions')
-      .select('*')
-      .eq('user_id', userId)
-      .range(0, 9999),
+    fetchAll<Record<string, unknown>>((from, to) =>
+      supabaseAdmin.from('bank_transactions').select('*').eq('user_id', userId).order('id').range(from, to)
+    ),
   ]);
 
   if (accountsRes.error) {
@@ -34,7 +44,7 @@ export async function GET() {
   }
 
   const accounts = accountsRes.data ?? [];
-  const transactions = (transactionsRes.data ?? []) as BankTransaction[];
+  const transactions = (transactionsRes.data ?? []) as unknown as BankTransaction[];
 
   // Attach the other leg's account name to each transfer transaction, for
   // display ("Transfer to HDFC Savings") — computed here once rather than
