@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { getCurrentUserId } from '@/lib/session';
+import { fetchAll } from '@/lib/fetchAll';
 import { ExpenseEntry, ExpenseSummary } from '@/types';
 
 function currentMonth(): string {
@@ -19,7 +20,7 @@ function monthBounds(month: string): { start: string; end: string } {
 }
 
 // How many entries each head has, all-time. Prefers a Postgres function that
-// returns one small row per head (see performance.sql);
+// returns one small row per head (see database-fix.sql);
 // falls back to pulling every entry's category_id if it has not been created yet.
 async function loadCategoryUsage(
   userId: string
@@ -32,14 +33,12 @@ async function loadCategoryUsage(
     }));
     return { data: rows, error: null };
   }
-  const fallback = await supabaseAdmin
-    .from('expense_entries')
-    .select('category_id')
-    .eq('user_id', userId)
-    .range(0, 9999);
+  const fallback = await fetchAll<{ category_id: string }>((from, to) =>
+    supabaseAdmin.from('expense_entries').select('category_id').eq('user_id', userId).order('id').range(from, to)
+  );
   if (fallback.error) return { data: null, error: fallback.error };
   const counts = new Map<string, number>();
-  for (const r of (fallback.data ?? []) as { category_id: string }[]) {
+  for (const r of fallback.data ?? []) {
     counts.set(r.category_id, (counts.get(r.category_id) ?? 0) + 1);
   }
   return { data: [...counts].map(([category_id, uses]) => ({ category_id, uses })), error: null };
@@ -242,10 +241,9 @@ export async function POST(req: NextRequest) {
     });
     if (mirrorError) {
       console.error('Failed to mirror expense entry into bank transactions:', mirrorError);
-      // Don't fail the whole request over this — the expense entry itself
-      // saved fine; the bank ledger just won't show this one until it's
-      // investigated. Surfacing a 500 here would lose the entry data on
-      // the client even though it's already safely stored.
+      // Undo the entry so the two pages never disagree and a retry can't duplicate it.
+      await supabaseAdmin.from('expense_entries').delete().eq('id', entry.id);
+      return NextResponse.json({ error: `Bank ledger not saved: ${mirrorError.message}` }, { status: 500 });
     }
   }
 
