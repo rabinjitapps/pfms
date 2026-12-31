@@ -448,7 +448,6 @@ export default function BankAccountTracker({ displayName }: Props) {
 
   const fetchPortfolio = useCallback(async () => {
     try {
-      setLoading(true);
       setError(null);
       const res = await fetch('/api/bank-accounts');
       if (!res.ok) throw new Error('Failed to load accounts');

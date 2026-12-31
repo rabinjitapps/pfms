@@ -107,11 +107,10 @@ export default function ExpenseTracker({ displayName }: { displayName: string })
   // between months.
   const loadBankAccounts = useCallback(async () => {
     try {
-      const res = await fetch('/api/bank-accounts');
+      const res = await fetch('/api/bank-accounts?names=1');
       if (!res.ok) return;
       const data = await res.json();
-      const accounts = (data.portfolio?.accounts ?? []) as { account: { id: string; name: string } }[];
-      setBankAccounts(accounts.map((a) => ({ id: a.account.id, name: a.account.name })));
+      setBankAccounts(data.accounts ?? []);
     } catch {
       // Non-fatal — the account picker just stays empty (entries can still
       // be saved unlinked) if this fails.

@@ -328,7 +328,6 @@ export default function GoalTracker({ displayName }: Props) {
 
   const fetchPortfolio = useCallback(async () => {
     try {
-      setLoading(true);
       setError(null);
       const res = await fetch('/api/goals');
       if (!res.ok) throw new Error('Failed to load goals');

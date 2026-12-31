@@ -636,7 +636,6 @@ export default function LoanTracker({ displayName }: Props) {
 
   const fetchLoans = useCallback(async () => {
     try {
-      setLoading(true);
       setError(null);
       const res = await fetch('/api/loans');
       if (!res.ok) throw new Error('Failed to load loans');

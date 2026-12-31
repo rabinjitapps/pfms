@@ -393,7 +393,6 @@ export default function CreditCardTracker({ displayName }: Props) {
 
   const fetchPortfolio = useCallback(async () => {
     try {
-      setLoading(true);
       setError(null);
       const res = await fetch('/api/credit-cards');
       if (!res.ok) throw new Error('Failed to load cards');
@@ -416,7 +415,7 @@ export default function CreditCardTracker({ displayName }: Props) {
     try {
       const [expenseRes, bankRes] = await Promise.all([
         fetch(`/api/expense-entries?month=${new Date().toISOString().slice(0, 7)}`),
-        fetch('/api/bank-accounts'),
+        fetch('/api/bank-accounts?names=1'),
       ]);
       if (expenseRes.ok) {
         const data = await expenseRes.json();
@@ -424,8 +423,7 @@ export default function CreditCardTracker({ displayName }: Props) {
       }
       if (bankRes.ok) {
         const data = await bankRes.json();
-        const accounts = (data.portfolio?.accounts ?? []) as { account: { id: string; name: string } }[];
-        setBankAccounts(accounts.map((a) => ({ id: a.account.id, name: a.account.name })));
+        setBankAccounts(data.accounts ?? []);
       }
     } catch {
       // Non-fatal — the linkage pickers just stay empty (transactions can
